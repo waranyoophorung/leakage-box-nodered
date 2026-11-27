@@ -1,0 +1,190 @@
+[
+    {
+        "id": "tab_leakage_cloud",
+        "type": "tab",
+        "label": "Leakage Box Cloud",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "mqtt_in_cloud",
+        "type": "mqtt in",
+        "z": "tab_leakage_cloud",
+        "name": "",
+        "topic": "leakage_box/bme280",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "hivemq_cloud_cfg",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 160,
+        "y": 140,
+        "wires": [
+            [
+                "func_split_cloud",
+                "func_supabase_cloud"
+            ]
+        ]
+    },
+    {
+        "id": "func_split_cloud",
+        "type": "function",
+        "z": "tab_leakage_cloud",
+        "name": "แยกค่าเข้า Dashboard",
+        "func": "let data = typeof msg.payload === \"string\" ? JSON.parse(msg.payload) : msg.payload;\n\nlet msgTemp = { payload: Number(data.temperature) };\nlet msgPres = { payload: Number(data.pressure) };\n\nreturn [msgTemp, msgPres];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 220,
+        "wires": [
+            [
+                "gauge_temp_cloud"
+            ],
+            [
+                "gauge_pres_cloud"
+            ]
+        ]
+    },
+    {
+        "id": "gauge_temp_cloud",
+        "type": "ui_gauge",
+        "z": "tab_leakage_cloud",
+        "name": "Temperature Gauge",
+        "group": "ui_group_cloud",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "gtype": "gage",
+        "title": "Temperature",
+        "label": "°C",
+        "format": "{{value}}",
+        "min": 0,
+        "max": 50,
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "",
+        "x": 680,
+        "y": 190,
+        "wires": []
+    },
+    {
+        "id": "gauge_pres_cloud",
+        "type": "ui_gauge",
+        "z": "tab_leakage_cloud",
+        "name": "Pressure Gauge",
+        "group": "ui_group_cloud",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "gtype": "gage",
+        "title": "Pressure",
+        "label": "hPa",
+        "format": "{{value}}",
+        "min": 600,
+        "max": 1100,
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "",
+        "x": 670,
+        "y": 250,
+        "wires": []
+    },
+    {
+        "id": "func_supabase_cloud",
+        "type": "function",
+        "z": "tab_leakage_cloud",
+        "name": "Header Supabase",
+        "func": "const supabaseKey = (env.get(\"SUPABASE_KEY\") || \"\").trim();\n\nmsg.headers = {\n    \"apikey\": supabaseKey,\n    \"Content-Type\": \"application/json\",\n    \"Prefer\": \"return=minimal\"\n};\n\nif (supabaseKey.startsWith(\"eyJ\")) {\n    msg.headers[\"Authorization\"] = \"Bearer \" + supabaseKey;\n}\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 410,
+        "y": 100,
+        "wires": [
+            [
+                "http_supabase_cloud"
+            ]
+        ]
+    },
+    {
+        "id": "http_supabase_cloud",
+        "type": "http request",
+        "z": "tab_leakage_cloud",
+        "name": "POST Supabase",
+        "method": "POST",
+        "ret": "txt",
+        "paytoqs": "ignore",
+        "url": "https://zrelmqblixmcbpfqjzon.supabase.co/rest/v1/leakagebox",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 640,
+        "y": 100,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "hivemq_cloud_cfg",
+        "type": "mqtt-broker",
+        "name": "HiveMQ Cloud",
+        "broker": "8343eba4e0fa4d909bb3f35d2e8d2b05.s1.eu.hivemq.cloud",
+        "port": "8883",
+        "tls": "",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "credentials": {
+            "user": "waranyoo",
+            "password": "${HIVEMQ_PASS}"
+        }
+    },
+    {
+        "id": "ui_group_cloud",
+        "type": "ui_group",
+        "name": "BMP280 Monitor",
+        "tab": "ui_tab_cloud",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ui_tab_cloud",
+        "type": "ui_tab",
+        "name": "Leakage Box Dashboard",
+        "icon": "dashboard",
+        "disabled": false,
+        "hidden": false
+    }
+]
