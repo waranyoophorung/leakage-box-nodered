@@ -41,7 +41,7 @@
         "finalize": "",
         "libs": [],
         "x": 420,
-        "y": 220,
+        "y": 200,
         "wires": [
             [
                 "gauge_temp_cloud"
@@ -76,7 +76,7 @@
         "diff": false,
         "className": "",
         "x": 680,
-        "y": 190,
+        "y": 170,
         "wires": []
     },
     {
@@ -104,7 +104,7 @@
         "diff": false,
         "className": "",
         "x": 670,
-        "y": 250,
+        "y": 230,
         "wires": []
     },
     {
@@ -112,7 +112,7 @@
         "type": "function",
         "z": "tab_leakage_cloud",
         "name": "Header Supabase",
-        "func": "const SAVE_INTERVAL_SECONDS = 60;\nconst now = new Date();\nconst currentMs = now.getTime();\nlet lastSavedMs = context.get(\"lastSavedMs\") || 0;\n\nif (currentMs - lastSavedMs < SAVE_INTERVAL_SECONDS * 1000) {\n    return null;\n}\ncontext.set(\"lastSavedMs\", currentMs);\n\nlet sensorData = typeof msg.payload === \"string\" ? JSON.parse(msg.payload) : msg.payload;\nconst thaiDate = new Date(currentMs + (7 * 60 * 60 * 1000));\nconst day = String(thaiDate.getUTCDate()).padStart(2, '0');\nconst month = String(thaiDate.getUTCMonth() + 1).padStart(2, '0');\nconst year = thaiDate.getUTCFullYear();\nconst hours = String(thaiDate.getUTCHours()).padStart(2, '0');\nconst minutes = String(thaiDate.getUTCMinutes()).padStart(2, '0');\nconst seconds = String(thaiDate.getUTCSeconds()).padStart(2, '0');\n\nmsg.payload = {\n    temperature: sensorData.temperature,\n    humidity: sensorData.humidity,\n    pressure: sensorData.pressure,\n    thai_time: `${day}/${month}/${year} ${hours}:${minutes}:${seconds}`\n};\n\nconst supabaseKey = (env.get(\"SUPABASE_KEY\") || \"\").trim();\nmsg.headers = {\n    \"apikey\": supabaseKey,\n    \"Content-Type\": \"application/json\",\n    \"Prefer\": \"return=minimal\"\n};\nif (supabaseKey.startsWith(\"eyJ\")) {\n    msg.headers[\"Authorization\"] = \"Bearer \" + supabaseKey;\n}\nreturn msg;",
+        "func": "const SAVE_INTERVAL_SECONDS = 60;\nconst now = new Date();\nconst currentMs = now.getTime();\nlet lastSavedMs = context.get(\"lastSavedMs\") || 0;\n\nif (currentMs - lastSavedMs < SAVE_INTERVAL_SECONDS * 1000) {\n    return null;\n}\ncontext.set(\"lastSavedMs\", currentMs);\n\nlet sensorData = typeof msg.payload === \"string\" ? JSON.parse(msg.payload) : msg.payload;\nconst thaiDate = new Date(currentMs + (7 * 60 * 60 * 1000));\nconst day = String(thaiDate.getUTCDate()).padStart(2, '0');\nconst month = String(thaiDate.getUTCMonth() + 1).padStart(2, '0');\nconst year = thaiDate.getUTCFullYear();\nconst hours = String(thaiDate.getUTCHours()).padStart(2, '0');\nconst minutes = String(thaiDate.getUTCMinutes()).padStart(2, '0');\nconst seconds = String(thaiDate.getUTCSeconds()).padStart(2, '0');\n\nmsg.payload = {\n    temperature: sensorData.temperature,\n    humidity: sensorData.humidity,\n    pressure: sensorData.pressure,\n    thai_time: `${day}/${month}/${year}${hours}:${minutes}:${seconds}`\n};\n\nconst supabaseKey = (env.get(\"SUPABASE_KEY\") || \"\").trim();\nmsg.headers = {\n    \"apikey\": supabaseKey,\n    \"Content-Type\": \"application/json\",\n    \"Prefer\": \"return=minimal\"\n};\nif (supabaseKey.startsWith(\"eyJ\")) {\n    msg.headers[\"Authorization\"] = \"Bearer \" + supabaseKey;\n}\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -120,7 +120,7 @@
         "finalize": "",
         "libs": [],
         "x": 410,
-        "y": 100,
+        "y": 90,
         "wires": [
             [
                 "http_supabase_cloud"
@@ -144,7 +144,187 @@
         "senderr": false,
         "headers": [],
         "x": 640,
-        "y": 100,
+        "y": 90,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "inject_chart_history",
+        "type": "inject",
+        "z": "tab_leakage_cloud",
+        "name": "ดึงกราฟทุก 1 นาที",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "60",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "0.5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 150,
+        "y": 340,
+        "wires": [
+            [
+                "func_get_header"
+            ]
+        ]
+    },
+    {
+        "id": "func_get_header",
+        "type": "function",
+        "z": "tab_leakage_cloud",
+        "name": "แนบ Key ดึงข้อมูล",
+        "func": "const supabaseKey = (env.get(\"SUPABASE_KEY\") || \"\").trim();\n\nmsg.headers = {\n    \"apikey\": supabaseKey,\n    \"Content-Type\": \"application/json\"\n};\n\nif (supabaseKey.startsWith(\"eyJ\")) {\n    msg.headers[\"Authorization\"] = \"Bearer \" + supabaseKey;\n}\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 360,
+        "y": 340,
+        "wires": [
+            [
+                "http_get_supabase"
+            ]
+        ]
+    },
+    {
+        "id": "http_get_supabase",
+        "type": "http request",
+        "z": "tab_leakage_cloud",
+        "name": "GET ประวัติ Supabase",
+        "method": "GET",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "https://zrelmqblixmcbpfqjzon.supabase.co/rest/v1/leakagebox?select=temperature,pressure,created_at&order=id.desc&limit=50",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 580,
+        "y": 340,
+        "wires": [
+            [
+                "func_format_chart"
+            ]
+        ]
+    },
+    {
+        "id": "func_format_chart",
+        "type": "function",
+        "z": "tab_leakage_cloud",
+        "name": "แปลงข้อมูลเข้ากราฟ",
+        "func": "let rows = typeof msg.payload === \"string\" ? JSON.parse(msg.payload) : msg.payload;\n\nif (!Array.isArray(rows) || rows.length === 0) {\n    return null;\n}\n\nrows.reverse();\n\nlet tempPoints = [];\nlet presPoints = [];\n\nfor (let row of rows) {\n    let timestamp = new Date(row.created_at).getTime();\n    if (!isNaN(timestamp)) {\n        if (row.temperature !== null && row.temperature !== undefined) {\n            tempPoints.push({ x: timestamp, y: Number(row.temperature) });\n        }\n        if (row.pressure !== null && row.pressure !== undefined) {\n            presPoints.push({ x: timestamp, y: Number(row.pressure) });\n        }\n    }\n}\n\nreturn [\n    { payload: [{ series: [\"Temperature (°C)\"], data: [tempPoints], labels: [\"\"] }] },\n    { payload: [{ series: [\"Pressure (hPa)\"], data: [presPoints], labels: [\"\"] }] }\n];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 810,
+        "y": 340,
+        "wires": [
+            [
+                "chart_temp_cloud"
+            ],
+            [
+                "chart_pres_cloud"
+            ]
+        ]
+    },
+    {
+        "id": "chart_temp_cloud",
+        "type": "ui_chart",
+        "z": "tab_leakage_cloud",
+        "name": "Temperature Chart",
+        "group": "ui_group_cloud",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "label": "Temperature History (°C)",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "กำลังโหลดข้อมูล...",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": "24",
+        "removeOlderPoints": "1000",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1050,
+        "y": 310,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "chart_pres_cloud",
+        "type": "ui_chart",
+        "z": "tab_leakage_cloud",
+        "name": "Pressure Chart",
+        "group": "ui_group_cloud",
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "label": "Pressure History (hPa)",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "กำลังโหลดข้อมูล...",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": "24",
+        "removeOlderPoints": "1000",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#ff7f0e",
+            "#aec7e8",
+            "#1f77b4",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1040,
+        "y": 370,
         "wires": [
             []
         ]
