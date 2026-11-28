@@ -4,7 +4,7 @@
   "description": "Node-RED Cloud Dashboard for ESP32 BMP280",
   "main": "node_modules/node-red/red.js",
   "scripts": {
-    "start": "node $NODE_OPTIONS node_modules/node-red/red.js --userDir ./ flows.json"
+    "start": "node $NODE_OPTIONS node_modules/node-red/red.js --settings ./settings.js --userDir ./ flows.json"
   },
   "dependencies": {
     "node-red": "^4.0.0",
